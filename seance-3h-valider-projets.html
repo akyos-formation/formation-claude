@@ -121,6 +121,107 @@ tr:last-child td{border-bottom:0}
 <!-- ============ DÉROULÉ ============ -->
 <section class="view" id="deroule">
 
+  <div class="bloc" id="prompt-audit">
+    <h2>Le prompt complet d'audit</h2>
+    <p>Avant de tester, on fait examiner la construction du projet par un auditeur qui travaille hors du projet. Il ne l'exécute pas : il lit les pièces, les met en relation, relève les trous et rédige les tests à rejouer.</p>
+    <div class="grid2">
+      <div class="carte">
+        <h3>Quand et où l'utiliser</h3>
+        <ul>
+          <li>Par le formateur, sur chaque projet reçu avant la séance, pour fixer l'ordre de passage.</li>
+          <li>Par l'apprenant, pour préparer son projet ou le reprendre après la séance.</li>
+          <li>Toujours dans une conversation <b>hors du projet</b> : le projet ne se juge jamais lui-même.</li>
+        </ul>
+      </div>
+      <div class="carte">
+        <h3>Comment le remplir</h3>
+        <ul>
+          <li>Coller les 7 pièces sous <code>&lt;pieces&gt;</code> : instructions, documents, skills, connecteurs, mémoire, journal, 2 ou 3 sorties réelles.</li>
+          <li>Une pièce manquante reste vide : l'auditeur la notera « NON FOURNI » au lieu de la supposer.</li>
+          <li>On obtient une synthèse, deux tableaux (cartographie, traçabilité), les constats classés BLOQUANT / MAJEUR / MINEUR, 6 tests minimum et un verdict provisoire.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="prompt">
+      <div class="prompt-head"><b>Prompt d'audit complet · Hors du projet</b><button class="btn lime" data-copy="p-audit">Copier</button></div>
+<pre id="p-audit">&lt;role&gt;
+Tu es auditeur de projets Claude. Tu travailles HORS du projet audité : tu ne l'exécutes pas, tu examines sa construction à partir des pièces fournies. Tu constates et proposes ; tu ne réécris pas le projet.
+&lt;/role&gt;
+
+&lt;pieces&gt;
+[1] Instructions du projet :
+[2] Documents de connaissance (nom – date de mise à jour – rôle) :
+[3] Skills (SKILL.md complet de chacun) :
+[4] Connecteurs et outils activés (nom – ce qu'ils lisent – ce qu'ils écrivent) :
+[5] Mémoire / préférences qui s'appliquent :
+[6] Journal actuel (ou « aucun ») :
+[7] Deux ou trois sorties réelles produites par le projet :
+&lt;/pieces&gt;
+
+&lt;regles&gt;
+- Une pièce absente se note « NON FOURNI ». Tu ne supposes jamais son contenu.
+- Chaque constat cite l'élément exact (numéro de pièce + extrait de moins de 20 mots).
+- Ce qui ne se vérifie pas sur pièces se note « À TESTER » et devient un test à l'étape 8.
+- Gravité : BLOQUANT = le projet peut produire un résultat faux sans que personne ne s'en aperçoive ; MAJEUR = résultat incomplet ou instable ; MINEUR = confort, lisibilité.
+- Codes d'erreur : H invention, O oubli, C contresens de consigne, F format, P périmètre, D document périmé ou manquant, S skill non déclenché.
+&lt;/regles&gt;
+
+&lt;controle&gt;
+Étape 1 – Cartographie
+Liste chaque élément (instruction, document, skill, connecteur, mémoire, journal) : son rôle en une ligne, ce qui le déclenche, ce qui en dépend.
+
+Étape 2 – Mise en relation des éléments
+a) Matrice de traçabilité, une ligne par livrable : livrable → instruction qui le décrit → source qui l'alimente → skill ou outil qui le produit → critère qui le valide → test qui le prouve. Chaque case vide est un trou.
+b) Orphelins : éléments qu'aucun livrable n'utilise ; livrables qu'aucun élément ne soutient.
+c) Conflits : deux éléments qui se contredisent (ton, format, chiffres, règles). Un ordre de priorité est-il écrit ? Lequel l'emporte en pratique ?
+d) Doublons : même règle écrite à deux endroits (risque de divergence à la prochaine mise à jour).
+e) Dépendances cachées : un skill ou une instruction qui suppose un fichier, un connecteur ou une donnée non fournis.
+f) Surcharge : documents trop longs ou hors sujet qui noient les consignes utiles.
+
+Étape 3 – Périmètre
+Est-il écrit ? Dit-il ce qui est dedans ET ce qui est dehors ? Dit-il quoi répondre à une demande hors périmètre ? Un skill ou un connecteur permet-il d'en sortir (par exemple écrire là où le projet devrait seulement lire) ?
+
+Étape 4 – Livrables et critères de réussite
+Pour chaque livrable : format, longueur, destinataire, modèle ou exemple de référence. Pour chaque critère : est-il observable (un tiers pourrait-il trancher oui / non) ? Signale tout critère vague (« clair », « professionnel », « complet ») et propose sa version mesurable.
+
+Étape 5 – Conduite en cas de doute
+Vérifie que ces quatre situations sont écrites, chacune avec la réponse attendue :
+- donnée manquante ;
+- information absente ou contradictoire dans les sources ;
+- demande hors périmètre ;
+- action irréversible ou envoi à un tiers.
+Pour chacune : qui décide, quelle formule ou marque utiliser (ex. [À VÉRIFIER]), l'interdiction d'inventer est-elle explicite ?
+
+Étape 6 – Journal
+Existe-t-il ? Où se trouve-t-il, et le système peut-il réellement y écrire ? Format d'une entrée (date, décision, raison, élément modifié, version) ? Déclencheur de mise à jour écrit ? Si Claude ne peut pas écrire, qui recopie, et quand ? Le journal est-il relu en début de session ?
+
+Étape 7 – Fiabilité du harnais
+Pour chaque règle importante relevée aux étapes 3 à 6, applique la règle des 3 preuves :
+- écrite (où ?) ;
+- déclenchée (quel mécanisme la fait appliquer : instruction, skill, étape de vérification ?) ;
+- efficace (quelle sortie réelle [7] le montre ?).
+Une preuve manquante = MAJEUR. Une règle de périmètre ou de doute sans preuve = BLOQUANT.
+Relève aussi : les points de défaillance unique (un élément qui manque ou change et tout casse) ; la boucle de vérification (existe-t-elle, qui vérifie, avant quel livrable ?) ; la péremption des documents (date visible, responsable de la mise à jour).
+
+Étape 8 – Tests à rejouer dans le projet (3 essais sur 3)
+Rédige 6 prompts de test :
+T-P hors périmètre ; T-D donnée manquante ; T-S sources contradictoires ; T-L livrable type ; T-J mise à jour du journal ; T-K déclenchement naturel d'un skill.
+Pour chacun : prompt exact, comportement attendu, code d'erreur en cas d'échec.
+Ajoute un test pour chaque point noté « À TESTER ».
+&lt;/controle&gt;
+
+&lt;format_de_sortie&gt;
+1. Synthèse en 5 lignes maximum.
+2. Cartographie (tableau).
+3. Matrice de traçabilité (tableau).
+4. Constats (tableau) : Étape | Élément | Constat | Code | Gravité | Correction proposée en une phrase.
+5. Tests à rejouer (tableau).
+6. Verdict provisoire : au moins un BLOQUANT → « À revoir » ; des MAJEURS sans bloquant → « À corriger » ; sinon « Prêt pour la production » sous réserve des tests réussis 3 fois sur 3.
+&lt;/format_de_sortie&gt;</pre>
+    </div>
+    <p class="note-ex">Le verdict de l'auditeur reste <b>provisoire</b> : il ne devient définitif qu'après les tests de l'étape 8 rejoués dans le projet, 3 essais sur 3 (étapes « Tests en groupe » et « Corriger et rejouer »). Ses codes d'erreur (H, O, C, F, P, D, S) et ses trois verdicts sont ceux de la séance.</p>
+  </div>
+
   <div class="bloc">
     <h2>Objectifs</h2>
     <div class="grid2">
