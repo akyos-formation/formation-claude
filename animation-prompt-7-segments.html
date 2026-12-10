@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Construire un prompt structuré, segment par segment</title>
+<meta name="claude:search" content="Support interactif pour débutants : construire un prompt structuré avec ses segments (rôle, tâche, objectif, contexte, étapes, contraintes, format, tonalité). Prompt en couleurs où l'on retire des segments, fiche par segment avec exemples faible et meilleur, exercice de reconnaissance, constructeur de prompt, lien avec les 3 piliers et les 3 dimensions, quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F5F6FC,#0C1136);--surface:light-dark(#FFFFFF,#151B4A);--ink:light-dark(#0B1560,#F2F3FF);--text:light-dark(#20275A,#DDE0F5);
+--muted:light-dark(#565D88,#A5AAD1);--line:light-dark(#D5D8EC,#2F3670);--violet:light-dark(#5A3FC0,#B7A9FF);--vsoft:light-dark(#ECE8FB,#262A63);
+--lime:#DFFF4F;--band:light-dark(#0B1560,#141A52);--good:light-dark(#17733F,#63D79E);--gsoft:light-dark(#DFF3E7,#123A33);
+--bad:light-dark(#B42B24,#FF9A92);--bsoft:light-dark(#FBE3E1,#42202B);--warn:light-dark(#935600,#F0B765);--wsoft:light-dark(#FBEBD0,#3B2E17);
+--d:"Archivo","Arial Narrow",Arial,sans-serif;--b:"Atkinson Hyperlegible","Segoe UI",Roboto,Arial,sans-serif;
+/* couleurs des segments, reprises du support */
+--role:#4FA9D6;--tache:#4FAE58;--objectif:#2E4A9E;--contexte:#8B5CF0;--etapes:#1F9C8F;--contraintes:#D46AB0;--format:#D45A47;--ton:#E3A72F}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--b);overflow-x:clip}
+h1,h2,h3{font-family:var(--d);color:var(--ink);font-stretch:110%;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.08;font-weight:800}
+h3{font-size:19px;line-height:1.2;font-weight:700}
+p{margin:.5em 0}
+.band{background:var(--band);color:#fff;padding:56px 20px 44px}
+.band h1{color:#fff;font-size:clamp(32px,5vw,56px);line-height:1.02;font-weight:800;max-width:900px}
+.band .kicker{display:inline-block;background:var(--lime);color:#0B1560;font:700 13px var(--d);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:4px;margin-bottom:16px}
+.band p{max-width:760px;color:#DDE0F5;font-size:19px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.toc a{color:#fff;border:1px solid #ffffff55;border-radius:999px;padding:5px 12px;text-decoration:none;font-size:14px}
+.toc a:hover{background:#ffffff1a}
+section{padding:52px 0 8px}
+.step{font:700 13px var(--d);color:var(--violet);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.lead{color:var(--muted);max-width:760px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:20px}
+.note{background:var(--wsoft);border-left:4px solid var(--warn);padding:12px 16px;border-radius:8px;margin-top:16px;font-size:15px}
+.tip{background:var(--vsoft);border-left:4px solid var(--violet);padding:12px 16px;border-radius:8px;margin-top:16px;font-size:15px}
+button{font:700 15px var(--b);cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px}
+button:hover{border-color:var(--violet)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+button.primary{background:var(--violet);color:#fff;border-color:var(--violet)}
+/* puces de segments */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{--c:#888;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,var(--surface));color:var(--ink);border-radius:8px;padding:6px 12px;font:700 15px var(--d)}
+.chip[aria-pressed=false]{background:var(--surface);opacity:.55;text-decoration:line-through}
+.chip .n{opacity:.7;margin-right:4px}
+/* texte surligné */
+.seg{--c:#888;background:color-mix(in srgb,var(--c) 26%,transparent);border-bottom:3px solid var(--c);padding:1px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;transition:opacity .25s}
+.prompt{font-size:18px;line-height:2.05}
+.prompt.plain .seg{background:none;border-bottom-color:transparent}
+.missing{margin:14px 0 0;padding:0;list-style:none}
+.missing li{background:var(--bsoft);border-left:4px solid var(--bad);border-radius:6px;padding:8px 12px;margin-top:8px;font-size:15px}
+.ok{background:var(--gsoft);border-left:4px solid var(--good);border-radius:6px;padding:8px 12px;margin-top:14px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+/* onglets segments */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+.tabs .chip[aria-selected=false]{background:var(--surface)}
+.panel{border-top:6px solid var(--c);}
+.q{font:700 17px var(--d);color:var(--ink)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media (max-width:680px){.cmp{grid-template-columns:1fr}}
+.cmp div{border-radius:10px;padding:12px 14px;font-size:15.5px}
+.cmp .weak{background:var(--bsoft)}.cmp .better{background:var(--gsoft)}
+.cmp b{display:block;font-family:var(--d);margin-bottom:4px}
+.without{margin-top:12px;font-size:15.5px}
+/* exercice */
+.frag{display:grid;grid-template-columns:1fr 200px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+@media (max-width:680px){.frag{grid-template-columns:1fr}}
+select,textarea{font:16px var(--b);color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.frag.good{background:var(--gsoft)}.frag.bad{background:var(--bsoft)}
+.fb{font-size:14px;grid-column:1/-1;display:none}
+.frag.good .fb,.frag.bad .fb{display:block}
+/* constructeur */
+.builder{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:820px){.builder{grid-template-columns:1fr}}
+.field{margin-bottom:12px}
+.field label{display:flex;gap:8px;align-items:center;font:700 15px var(--d);color:var(--ink)}
+.field label i{width:12px;height:12px;border-radius:3px;background:var(--c);display:inline-block}
+.field small{display:block;color:var(--muted);font-size:13.5px}
+.field textarea{width:100%;min-height:52px;resize:vertical;margin-top:4px}
+.preview{position:sticky;top:16px;align-self:start}
+.meter{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.meter span{display:block;height:100%;background:var(--violet);width:0;transition:width .3s}
+/* tableau */
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--d);color:var(--ink)}
+/* quiz */
+.qz{margin-top:18px}
+.qz fieldset{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:var(--surface)}
+.qz legend{font:700 16px var(--d);color:var(--ink);padding:0 6px}
+.qz label{display:block;padding:6px 8px;border-radius:6px;cursor:pointer}
+.qz label:hover{background:var(--vsoft)}
+.qz .exp{display:none;font-size:14.5px;margin-top:6px;padding:8px 10px;border-radius:6px}
+.qz fieldset.done .exp{display:block}
+.qz fieldset.right .exp{background:var(--gsoft)}.qz fieldset.wrong .exp{background:var(--bsoft)}
+footer{padding:40px 0 80px;color:var(--muted);font-size:14px}
+.menu{position:fixed;left:16px;bottom:16px;background:var(--band);color:#fff;text-decoration:none;font:700 14px var(--d);padding:9px 14px;border-radius:999px;box-shadow:0 4px 14px #0003}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <span class="kicker">Niveau débutant · Écrire un bon prompt</span>
+    <h1>Construire un prompt structuré, segment par segment</h1>
+    <p>Un prompt structuré, c'est une demande découpée en morceaux qui répondent chacun à une question : qui parle, quoi faire, pourquoi, pour qui, comment, dans quelles limites, sous quelle forme. Ici, vous allez voir chaque morceau, le retirer pour constater ce qui se passe, puis écrire le vôtre.</p>
+    <nav class="toc" aria-label="Sommaire">
+      <a href="#s1">1. Le prompt en couleurs</a><a href="#s2">2. Les segments un par un</a><a href="#s3">3. Reconnaître</a><a href="#s4">4. Construire</a><a href="#s5">5. Le lien avec vos supports</a><a href="#s6">6. Quiz</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="s1">
+  <div class="step">Étape 1</div>
+  <h2>Sept segments (plus la tonalité), une couleur chacun</h2>
+  <p class="lead">Voici le prompt du support, complété avec des étapes. Cliquez sur une couleur pour <strong>retirer</strong> le segment : le texte disparaît, et l'encadré rouge vous dit ce que Claude devra deviner à votre place.</p>
+  <div class="card">
+    <div class="chips" id="toggles"></div>
+    <p class="prompt" id="demo" aria-live="polite"></p>
+    <ul class="missing" id="missing"></ul>
+    <div class="row">
+      <button id="plainBtn" aria-pressed="false">Voir sans les couleurs</button>
+      <button id="resetBtn">Tout remettre</button>
+    </div>
+  </div>
+  <div class="note"><strong>Une différence entre vos deux visuels :</strong> la liste numérotée compte 7 segments avec « Étapes », l'image colorée en compte 7 avec « Tonalité » à la place. Les deux sont utiles. Ce support garde les 7 de la liste et ajoute la tonalité en 8<sup>e</sup>, en option.</div>
+</section>
+
+<section id="s2">
+  <div class="step">Étape 2</div>
+  <h2>Chaque segment répond à une question</h2>
+  <p class="lead">Choisissez un segment. Pour chacun : la question à se poser, une version faible, une meilleure, et ce qui arrive quand il manque.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="card panel" id="panel" role="tabpanel"></div>
+  <div class="tip"><strong>L'ordre compte peu.</strong> L'ordre 1 → 7 est un bon réflexe pour ne rien oublier, mais Claude comprend aussi si le contexte arrive avant la tâche. Ce qui compte : que chaque segment soit présent quand il est utile, et qu'il ne contredise pas les autres.</div>
+</section>
+
+<section id="s3">
+  <div class="step">Étape 3 · Exercice</div>
+  <h2>À quel segment appartient chaque phrase ?</h2>
+  <p class="lead">Cas : une agence web hésite à répondre à un appel d'offres public. Le prompt a été découpé en phrases. Associez chaque phrase à son segment, puis vérifiez.</p>
+  <div class="card" id="exo"></div>
+  <div class="row"><button class="primary" id="checkExo">Vérifier</button><span id="exoScore" aria-live="polite"></span></div>
+</section>
+
+<section id="s4">
+  <div class="step">Étape 4 · À vous</div>
+  <h2>Construisez votre prompt</h2>
+  <p class="lead">Partez d'une vraie tâche de votre travail. Remplissez les segments utiles : le prompt se colore à droite. Un champ vide n'apparaît pas. Vous n'êtes pas obligé de tout remplir.</p>
+  <div class="builder">
+    <div id="fields"></div>
+    <div class="card preview">
+      <h3>Votre prompt</h3>
+      <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+      <p id="meterTxt" style="font-size:14px;color:var(--muted)"></p>
+      <p class="prompt" id="built" style="font-size:16px;line-height:1.9"></p>
+      <div class="row">
+        <button class="primary" id="copyBtn">Copier le prompt</button>
+        <button id="fillBtn">Remplir avec un exemple</button>
+        <button id="clearBtn">Vider</button>
+      </div>
+      <p id="copyMsg" aria-live="polite" style="font-size:14px"></p>
+    </div>
+  </div>
+  <div class="tip"><strong>Combien de segments ?</strong> Pour une question simple (« Traduis cette phrase »), la tâche suffit. Plus le résultat a d'enjeu ou de lecteurs, plus vous ajoutez de segments. Le contexte est presque toujours celui qui manque le plus : Claude ne sait rien de votre entreprise, de vos clients ni de ce que vous ferez de sa réponse.</div>
+</section>
+
+<section id="s5">
+  <div class="step">Étape 5</div>
+  <h2>Le lien avec les 3 piliers et les 3 dimensions</h2>
+  <p class="lead">Vos autres supports parlent de <em>clarté, contexte, cadrage</em> et de dimensions <em>narrative, technique, cognitive</em>. Ce ne sont pas d'autres méthodes : ce sont des regroupements des mêmes segments.</p>
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Pilier ou dimension</th><th>Ce qu'il apporte</th><th>Segments concernés</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Clarté</strong></td><td>Une demande explicite, sans ambiguïté</td><td data-segs="tache objectif"></td></tr>
+        <tr><td><strong>Contexte</strong></td><td>Le cadre, l'objectif et la cible</td><td data-segs="role contexte"></td></tr>
+        <tr><td><strong>Cadrage</strong></td><td>Réduire la marge d'interprétation</td><td data-segs="etapes contraintes format ton"></td></tr>
+        <tr><td><strong>Dimension narrative</strong></td><td>Voix, ton, émotion, rythme</td><td data-segs="role ton"></td></tr>
+        <tr><td><strong>Dimension technique</strong></td><td>Structure, précision, cadre opératoire</td><td data-segs="etapes contraintes format"></td></tr>
+        <tr><td><strong>Dimension cognitive</strong></td><td>Profondeur, logique, raisonnement</td><td data-segs="objectif etapes"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lead" style="margin-top:14px;font-size:15px">Ces regroupements sont une proposition pédagogique pour relier vos supports, pas une classification officielle d'Anthropic.</p>
+</section>
+
+<section id="s6">
+  <div class="step">Étape 6</div>
+  <h2>Cinq questions pour vérifier</h2>
+  <form class="qz" id="quiz"></form>
+  <p id="quizScore" aria-live="polite" style="font-weight:700"></p>
+</section>
+
+<footer>
+  Les effets « sans ce segment » sont des tendances typiques, données pour illustrer : ce ne sont pas des réponses réelles de Claude, et un même prompt ne donne pas toujours la même réponse. Exemple du prompt marketing repris du support de formation.
+</footer>
+</main>
+<a class="menu" href="index.html">← Menu</a>
+
+<script>
+const SEG = {
+  role:{n:1,label:"Rôle",q:"Qui doit parler ? Quelle expertise Claude doit-il adopter ?",
+    weak:"Aide-moi pour mes réseaux sociaux.",better:"Tu es un expert en marketing de contenu qui accompagne des restaurants indépendants.",
+    without:"Claude répond en généraliste : conseils corrects mais banals, vocabulaire passe-partout.",
+    tip:"Le rôle donne un point de vue et un niveau d'exigence. Il ne rend pas Claude plus savant : il oriente le vocabulaire et les priorités."},
+  tache:{n:2,label:"Tâche",q:"Quelle action précise Claude doit-il faire ? (un verbe d'action)",
+    weak:"Des idées pour mes clients.",better:"Présente cinq idées distinctes pour augmenter l'interaction avec les clients.",
+    without:"Sans tâche, il n'y a pas de demande : Claude pose une question ou part dans une direction au hasard.",
+    tip:"Commencez par un verbe : rédige, résume, compare, classe, propose, corrige. Donnez une quantité si elle compte (« cinq idées »)."},
+  objectif:{n:3,label:"Objectif",q:"Pourquoi ? À quoi servira le résultat ?",
+    weak:"(rien : Claude ne sait pas à quoi servent les idées)",better:"Le but est d'élaborer un plan de contenu qui génère plus de trafic web et renforce la fidélité des clients.",
+    without:"Les idées peuvent être originales mais inutiles pour votre but réel (par exemple de la notoriété au lieu de la fidélité).",
+    tip:"La tâche dit quoi faire, l'objectif dit pourquoi. C'est l'objectif qui permet à Claude de choisir entre deux bonnes options."},
+  contexte:{n:4,label:"Contexte",q:"Quelle est la situation ? Qui est la cible ? Que doit savoir Claude ?",
+    weak:"Mes clients sont dans un secteur.",better:"Tes clients sont tous dans le secteur de la restauration : des restaurants de quartier, sans équipe marketing.",
+    without:"Claude invente une situation moyenne. Les idées conviennent à « une entreprise », pas à la vôtre.",
+    tip:"Dans le support, {secteur} est une variable : on la remplace à chaque usage. Le contexte est souvent le segment le plus oublié, et celui qui change le plus le résultat."},
+  etapes:{n:5,label:"Étapes",q:"Dans quel ordre Claude doit-il raisonner ou travailler ?",
+    weak:"Fais au mieux.",better:"Liste d'abord les attentes des clients d'un restaurant, puis propose une idée par attente, puis classe les idées de la plus simple à la plus ambitieuse.",
+    without:"Claude saute directement au résultat. Le raisonnement est caché, plus difficile à vérifier et à corriger.",
+    tip:"Les étapes sont utiles dès que la tâche demande de réfléchir (analyser, comparer, décider). Inutiles pour une tâche simple."},
+  contraintes:{n:6,label:"Contraintes",q:"Que faut-il respecter, éviter ou ne pas dépasser ?",
+    weak:"(aucune limite)",better:"Chaque idée doit être claire, précise et réalisable sans budget publicitaire. N'invente aucun chiffre.",
+    without:"Réponse trop longue, idées irréalistes pour votre budget, chiffres inventés présentés comme vrais.",
+    tip:"Les contraintes protègent : budget, longueur, sources autorisées, ce qu'il ne faut pas faire. « N'invente pas, signale ce qui manque » réduit les hallucinations."},
+  format:{n:7,label:"Format",q:"Sous quelle forme voulez-vous la réponse ?",
+    weak:"(rien : Claude choisit seul)",better:"Réponds sous forme d'un tableau avec un maximum de 40 mots par idée.",
+    without:"Un long texte en paragraphes, à remettre en forme vous-même avant de l'utiliser.",
+    tip:"Pensez à l'usage final : tableau pour comparer, puces pour une réunion, e-mail prêt à envoyer, plan à copier dans un document."},
+  ton:{n:8,label:"Tonalité",q:"Avec quelle voix, pour quel lecteur ?",
+    weak:"(rien : ton neutre par défaut)",better:"Utilise un ton adapté au marketing B2B : professionnel, concret, sans superlatifs.",
+    without:"Texte neutre, parfois trop enthousiaste ou trop froid pour votre lecteur.",
+    tip:"C'est la dimension narrative de vos supports. Un exemple de ton (« comme si tu parlais à un ami curieux ») marche souvent mieux qu'un adjectif seul."}
+};
+const ORDER = ["role","tache","objectif","contexte","etapes","contraintes","format","ton"];
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chip = (k, attrs="") => `<button class="chip" style="--c:var(--${k})" ${attrs}><span class="n">${SEG[k].n}</span>${SEG[k].label}</button>`;
+const span = (k, txt) => `<span class="seg" style="--c:var(--${k})" title="${SEG[k].label}">${esc(txt)}</span>`;
+
+/* 1. démo : retirer un segment */
+const on = Object.fromEntries(ORDER.map(k => [k, true]));
+const toggles = document.getElementById("toggles");
+toggles.innerHTML = ORDER.map(k => chip(k, `data-k="${k}" aria-pressed="true"`)).join("");
+function renderDemo(){
+  document.getElementById("demo").innerHTML = ORDER.filter(k => on[k]).map(k => span(k, SEG[k].better)).join(" ") || "<em>(prompt vide)</em>";
+  const off = ORDER.filter(k => !on[k]);
+  document.getElementById("missing").innerHTML = off.length
+    ? off.map(k => `<li><strong>Sans ${SEG[k].label.toLowerCase()} :</strong> ${SEG[k].without}</li>`).join("")
+    : `<li class="ok" style="border-left-color:var(--good);background:var(--gsoft)">Tous les segments sont là : Claude sait qui il est, quoi faire, pourquoi, pour qui, comment, dans quelles limites et sous quelle forme.</li>`;
+  toggles.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", on[b.dataset.k]));
+}
+toggles.addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; on[b.dataset.k] = !on[b.dataset.k]; renderDemo(); });
+document.getElementById("resetBtn").onclick = () => { ORDER.forEach(k => on[k] = true); renderDemo(); };
+document.getElementById("plainBtn").onclick = e => {
+  const p = document.getElementById("demo").classList.toggle("plain");
+  e.target.setAttribute("aria-pressed", p); e.target.textContent = p ? "Remettre les couleurs" : "Voir sans les couleurs";
+};
+renderDemo();
+
+/* 2. onglets */
+const tabs = document.getElementById("tabs"), panel = document.getElementById("panel");
+tabs.innerHTML = ORDER.map(k => chip(k, `role="tab" data-k="${k}" aria-selected="false"`)).join("");
+function showTab(k){
+  const s = SEG[k];
+  tabs.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-selected", b.dataset.k === k));
+  panel.style.setProperty("--c", `var(--${k})`);
+  panel.innerHTML = `<h3>${s.n}. ${s.label}${k === "ton" ? " <small style='color:var(--muted);font-weight:400'>(en option)</small>" : ""}</h3>
+    <p class="q">${s.q}</p>
+    <div class="cmp"><div class="weak"><b>Faible</b>${esc(s.weak)}</div><div class="better"><b>Mieux</b>${span(k, s.better)}</div></div>
+    <p class="without"><strong>Si ce segment manque :</strong> ${s.without}</p>
+    <div class="tip" style="margin-top:12px">${esc(s.tip)}</div>`;
+}
+tabs.addEventListener("click", e => { const b = e.target.closest(".chip"); if(b) showTab(b.dataset.k); });
+showTab("role");
+
+/* 3. exercice de reconnaissance */
+const FRAGS = [
+  ["Nous répondons à un appel d'offres public pour la refonte du site d'une mairie ; le dossier est joint.","contexte"],
+  ["Résume le cahier des charges du dossier joint.","tache"],
+  ["Reste factuel et direct, sans jargon juridique.","ton"],
+  ["Tu es chargé d'affaires dans une agence web de 12 personnes.","role"],
+  ["Repère d'abord les exigences obligatoires, puis les critères de notation, puis les dates limites.","etapes"],
+  ["Je dois décider demain avec mon directeur si nous répondons ou non.","objectif"],
+  ["Présente le résultat en 3 rubriques à puces, 250 mots maximum.","format"],
+  ["Ne garde que ce qui figure dans le document ; signale toute information absente au lieu de la deviner.","contraintes"]
+];
+const exo = document.getElementById("exo");
+exo.innerHTML = FRAGS.map(([t], i) => `<div class="frag" id="f${i}"><span>« ${esc(t)} »</span>
+  <select aria-label="Segment de la phrase ${i+1}"><option value="">— choisir —</option>${ORDER.map(k => `<option value="${k}">${SEG[k].label}</option>`).join("")}</select>
+  <span class="fb"></span></div>`).join("");
+document.getElementById("checkExo").onclick = () => {
+  let score = 0;
+  FRAGS.forEach(([, a], i) => {
+    const row = document.getElementById("f" + i), v = row.querySelector("select").value, ok = v === a;
+    score += ok;
+    row.className = "frag " + (ok ? "good" : "bad");
+    row.querySelector(".fb").textContent = ok ? "Juste. " + SEG[a].q : `C'est « ${SEG[a].label} » : ${SEG[a].q}`;
+  });
+  document.getElementById("exoScore").textContent = `${score} / ${FRAGS.length}` + (score === FRAGS.length ? " — parfait !" : " — relisez les explications en vert et rouge.");
+};
+
+/* 4. constructeur */
+const HINT = {role:"Tu es…",tache:"Rédige / Résume / Compare…",objectif:"Le but est de…",contexte:"Mon entreprise, ma cible, la situation…",etapes:"D'abord…, puis…, enfin…",contraintes:"Ne pas…, maximum…, uniquement…",format:"Tableau, puces, e-mail, nombre de mots…",ton:"Ton professionnel, chaleureux, direct…"};
+const EX = {role:"Tu es responsable communication d'une agence web.",tache:"Rédige un e-mail de relance pour un prospect qui n'a pas répondu à notre devis.",objectif:"Le but est d'obtenir un rendez-vous de 15 minutes, sans paraître insistant.",contexte:"Le prospect est une menuiserie de 8 salariés ; devis de refonte de site envoyé il y a 10 jours, aucune réponse.",etapes:"Rappelle d'abord le besoin exprimé, puis propose deux créneaux, puis termine par une question simple.",contraintes:"Pas de remise commerciale, pas de relance agressive, 120 mots maximum.",format:"Un objet d'e-mail puis le corps du message, prêt à copier.",ton:"Ton cordial et direct, comme un artisan qui parle à un autre artisan."};
+const fields = document.getElementById("fields");
+fields.innerHTML = ORDER.map(k => `<div class="field" style="--c:var(--${k})"><label for="in-${k}"><i></i>${SEG[k].n}. ${SEG[k].label}</label><small>${SEG[k].q}</small><textarea id="in-${k}" placeholder="${HINT[k]}"></textarea></div>`).join("");
+const val = k => document.getElementById("in-" + k).value.trim();
+function renderBuilt(){
+  const filled = ORDER.filter(val);
+  document.getElementById("built").innerHTML = filled.length ? filled.map(k => span(k, val(k))).join(" ") : "<em style='color:var(--muted)'>Commencez par la tâche : c'est le seul segment indispensable.</em>";
+  document.getElementById("meter").style.width = (filled.length / ORDER.length * 100) + "%";
+  const miss = ORDER.filter(k => !val(k)).map(k => SEG[k].label);
+  document.getElementById("meterTxt").textContent = !val("tache") ? "Il manque la tâche : sans elle, pas de demande."
+    : !val("contexte") ? `${filled.length} segment(s). Ajoutez du contexte : c'est lui qui rend la réponse vraiment utile.`
+    : miss.length ? `${filled.length} segment(s). Encore possibles si utiles : ${miss.join(", ")}.` : "Les 8 segments sont remplis. Relisez : se contredisent-ils ?";
+}
+fields.addEventListener("input", renderBuilt);
+document.getElementById("fillBtn").onclick = () => { ORDER.forEach(k => document.getElementById("in-" + k).value = EX[k]); renderBuilt(); };
+document.getElementById("clearBtn").onclick = () => { ORDER.forEach(k => document.getElementById("in-" + k).value = ""); renderBuilt(); };
+document.getElementById("copyBtn").onclick = async () => {
+  const txt = ORDER.filter(val).map(val).join("\n\n"), msg = document.getElementById("copyMsg");
+  if(!txt){ msg.textContent = "Rien à copier pour l'instant."; return; }
+  try { await navigator.clipboard.writeText(txt); msg.textContent = "Copié. Collez-le dans Claude, puis affinez un segment à la fois si la réponse ne convient pas."; }
+  catch { msg.textContent = "Copie bloquée par le navigateur : sélectionnez le texte à la main."; }
+};
+renderBuilt();
+
+/* 5. tableau */
+document.querySelectorAll("td[data-segs]").forEach(td => td.innerHTML = td.dataset.segs.split(" ").map(k => span(k, SEG[k].label)).join(" "));
+
+/* 6. quiz */
+const QUIZ = [
+  ["« Présente cinq idées distinctes pour augmenter l'interaction avec les clients. » C'est…", ["Le rôle","La tâche","Le format"], 1, "C'est la tâche : un verbe d'action (présente) et une quantité (cinq idées)."],
+  ["Quelle est la différence entre la tâche et l'objectif ?", ["Aucune, ce sont deux mots pour la même chose","La tâche dit quoi faire, l'objectif dit pourquoi et à quoi servira le résultat","L'objectif est toujours plus long"], 1, "La tâche = quoi faire. L'objectif = pourquoi. C'est l'objectif qui aide Claude à choisir entre deux bonnes options."],
+  ["« Réponds sous forme d'un tableau, 40 mots maximum par idée. » Ce segment évite surtout…", ["Une réponse longue à remettre en forme","Une erreur de calcul","Un mauvais rôle"], 0, "C'est le format (avec une contrainte de longueur) : il donne une réponse directement utilisable."],
+  ["Faut-il remplir les 7 segments à chaque prompt ?", ["Oui, sinon Claude refuse de répondre","Non : on ajoute des segments selon l'enjeu et la complexité de la tâche","Non, seul le rôle compte"], 1, "Une question simple se contente de la tâche. Plus le résultat compte, plus on ajoute de segments."],
+  ["Claude ne sait rien de votre entreprise ni de vos clients. Quel segment est le plus souvent oublié, alors qu'il change le plus la réponse ?", ["La tonalité","Le contexte","Les étapes"], 1, "Le contexte. Sans lui, Claude imagine une situation moyenne et répond pour « une entreprise », pas pour la vôtre."]
+];
+const quiz = document.getElementById("quiz");
+quiz.innerHTML = QUIZ.map(([q, opts, , exp], i) => `<fieldset id="q${i}"><legend>${i+1}. ${esc(q)}</legend>
+  ${opts.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> ${esc(o)}</label>`).join("")}
+  <div class="exp">${esc(exp)}</div></fieldset>`).join("");
+quiz.addEventListener("change", e => {
+  const i = +e.target.name.slice(1), fs = document.getElementById("q" + i), ok = +e.target.value === QUIZ[i][2];
+  fs.className = "done " + (ok ? "right" : "wrong");
+  const done = quiz.querySelectorAll("fieldset.done").length, right = quiz.querySelectorAll("fieldset.right").length;
+  document.getElementById("quizScore").textContent = done === QUIZ.length ? `Score : ${right} / ${QUIZ.length}` : "";
+});
+</script>
+</body>
+</html>
