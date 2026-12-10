@@ -82,6 +82,17 @@ select,textarea{font:16px var(--b);color:var(--text);background:var(--bg);border
 .field small{display:block;color:var(--muted);font-size:13.5px}
 .field textarea{width:100%;min-height:52px;resize:vertical;margin-top:4px}
 .preview{position:sticky;top:16px;align-self:start}
+.substeps{margin:8px 0 0 6px;padding:10px 12px;border-left:4px solid var(--tache);background:color-mix(in srgb,var(--tache) 8%,transparent);border-radius:0 8px 8px 0}
+.substeps .switch{display:flex;gap:8px;align-items:flex-start;font:600 15px var(--b);color:var(--ink);cursor:pointer}
+.substeps .switch input{margin-top:4px}
+.substeps small{display:block;color:var(--muted);font-size:13.5px;margin:4px 0 0 24px}
+.steplist{list-style:none;margin:10px 0 0;padding:0;counter-reset:st}
+.steplist li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;margin-bottom:8px;counter-increment:st}
+.steplist li::before{content:counter(st);font:800 14px var(--d);background:var(--etapes);color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;margin-top:8px}
+.steplist textarea{width:100%;min-height:40px;resize:vertical}
+.steplist button{padding:6px 10px;margin-top:4px}
+#built ol{margin:4px 0 6px 6px;padding-left:22px;border-left:3px solid var(--tache)}
+#built ol li{margin:2px 0}
 .meter{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
 .meter span{display:block;height:100%;background:var(--violet);width:0;transition:width .3s}
 /* tableau */
@@ -153,14 +164,14 @@ footer{padding:40px 0 80px;color:var(--muted);font-size:14px}
 <section id="s4">
   <div class="step">Étape 4 · À vous</div>
   <h2>Construisez votre prompt</h2>
-  <p class="lead">Partez d'une vraie tâche de votre travail. Remplissez les segments utiles : le prompt se colore à droite. Un champ vide n'apparaît pas. Vous n'êtes pas obligé de tout remplir.</p>
+  <p class="lead">Partez d'une vraie tâche de votre travail. Remplissez les segments utiles : le prompt se colore à droite. Un champ vide n'apparaît pas. Vous n'êtes pas obligé de tout remplir. Si votre tâche est complexe, vous pouvez la découper en étapes, directement sous la tâche.</p>
   <div class="builder">
     <div id="fields"></div>
     <div class="card preview">
       <h3>Votre prompt</h3>
       <div class="meter" aria-hidden="true"><span id="meter"></span></div>
       <p id="meterTxt" style="font-size:14px;color:var(--muted)"></p>
-      <p class="prompt" id="built" style="font-size:16px;line-height:1.9"></p>
+      <div class="prompt" id="built" style="font-size:16px;line-height:1.9"></div>
       <div class="row">
         <button class="primary" id="copyBtn">Copier le prompt</button>
         <button id="fillBtn">Remplir avec un exemple</button>
@@ -307,26 +318,59 @@ document.getElementById("checkExo").onclick = () => {
   document.getElementById("exoScore").textContent = `${score} / ${FRAGS.length}` + (score === FRAGS.length ? " — parfait !" : " — relisez les explications en vert et rouge.");
 };
 
-/* 4. constructeur */
-const HINT = {role:"Tu es…",tache:"Rédige / Résume / Compare…",objectif:"Le but est de…",contexte:"Mon entreprise, ma cible, la situation…",etapes:"D'abord…, puis…, enfin…",contraintes:"Ne pas…, maximum…, uniquement…",format:"Tableau, puces, e-mail, nombre de mots…",ton:"Ton professionnel, chaleureux, direct…"};
-const EX = {role:"Tu es responsable communication d'une agence web.",tache:"Rédige un e-mail de relance pour un prospect qui n'a pas répondu à notre devis.",objectif:"Le but est d'obtenir un rendez-vous de 15 minutes, sans paraître insistant.",contexte:"Le prospect est une menuiserie de 8 salariés ; devis de refonte de site envoyé il y a 10 jours, aucune réponse.",etapes:"Rappelle d'abord le besoin exprimé, puis propose deux créneaux, puis termine par une question simple.",contraintes:"Pas de remise commerciale, pas de relance agressive, 120 mots maximum.",format:"Un objet d'e-mail puis le corps du message, prêt à copier.",ton:"Ton cordial et direct, comme un artisan qui parle à un autre artisan."};
+/* 4. constructeur : les étapes sont rattachées à la tâche (facultatives) */
+const BUILD = ORDER.filter(k => k !== "etapes");
+const HINT = {role:"Tu es…",tache:"Rédige / Résume / Compare…",objectif:"Le but est de…",contexte:"Mon entreprise, ma cible, la situation…",contraintes:"Ne pas…, maximum…, uniquement…",format:"Tableau, puces, e-mail, nombre de mots…",ton:"Ton professionnel, chaleureux, direct…"};
+const EX = {role:"Tu es responsable communication d'une agence web.",tache:"Rédige un e-mail de relance pour un prospect qui n'a pas répondu à notre devis.",objectif:"Le but est d'obtenir un rendez-vous de 15 minutes, sans paraître insistant.",contexte:"Le prospect est une menuiserie de 8 salariés ; devis de refonte de site envoyé il y a 10 jours, aucune réponse.",contraintes:"Pas de remise commerciale, pas de relance agressive, 120 mots maximum.",format:"Un objet d'e-mail puis le corps du message, prêt à copier.",ton:"Ton cordial et direct, comme un artisan qui parle à un autre artisan."};
+const EX_STEPS = ["Rappelle en une phrase le besoin exprimé par le prospect.","Propose deux créneaux de rendez-vous la semaine prochaine.","Termine par une question simple, à laquelle on répond par oui ou non."];
 const fields = document.getElementById("fields");
-fields.innerHTML = ORDER.map(k => `<div class="field" style="--c:var(--${k})"><label for="in-${k}"><i></i>${SEG[k].n}. ${SEG[k].label}</label><small>${SEG[k].q}</small><textarea id="in-${k}" placeholder="${HINT[k]}"></textarea></div>`).join("");
+fields.innerHTML = BUILD.map(k => `<div class="field" style="--c:var(--${k})"><label for="in-${k}"><i></i>${SEG[k].label}</label><small>${SEG[k].q}</small><textarea id="in-${k}" placeholder="${HINT[k]}"></textarea>${k === "tache" ? `
+  <div class="substeps">
+    <label class="switch"><input type="checkbox" id="useSteps"> Ma tâche est complexe : je la découpe en étapes</label>
+    <small>Facultatif. Utile quand Claude doit analyser, comparer ou décider : les étapes disent dans quel ordre travailler. Pour une tâche simple, laissez décoché.</small>
+    <div id="stepsBox" hidden>
+      <ol class="steplist" id="steplist"></ol>
+      <button type="button" id="addStep">+ Ajouter une étape</button>
+    </div>
+  </div>` : ""}</div>`).join("");
 const val = k => document.getElementById("in-" + k).value.trim();
+const useSteps = document.getElementById("useSteps"), stepsBox = document.getElementById("stepsBox"), steplist = document.getElementById("steplist");
+function addStep(txt = ""){
+  const li = document.createElement("li");
+  li.innerHTML = `<textarea aria-label="Étape" placeholder="D'abord… / Ensuite… / Enfin…"></textarea><button type="button" aria-label="Supprimer cette étape">✕</button>`;
+  li.querySelector("textarea").value = txt;
+  steplist.append(li);
+}
+const steps = () => useSteps.checked ? [...steplist.querySelectorAll("textarea")].map(t => t.value.trim()).filter(Boolean) : [];
+function setSteps(on, list = []){
+  useSteps.checked = on; stepsBox.hidden = !on; steplist.innerHTML = "";
+  (list.length ? list : on ? ["", ""] : []).forEach(addStep);
+}
+useSteps.addEventListener("change", () => { setSteps(useSteps.checked); renderBuilt(); if(useSteps.checked) steplist.querySelector("textarea").focus(); });
+document.getElementById("addStep").onclick = () => { addStep(); steplist.lastElementChild.querySelector("textarea").focus(); };
+steplist.addEventListener("click", e => { if(e.target.closest("button")){ e.target.closest("li").remove(); if(!steplist.children.length) setSteps(false); renderBuilt(); } });
 function renderBuilt(){
-  const filled = ORDER.filter(val);
-  document.getElementById("built").innerHTML = filled.length ? filled.map(k => span(k, val(k))).join(" ") : "<em style='color:var(--muted)'>Commencez par la tâche : c'est le seul segment indispensable.</em>";
-  document.getElementById("meter").style.width = (filled.length / ORDER.length * 100) + "%";
-  const miss = ORDER.filter(k => !val(k)).map(k => SEG[k].label);
-  document.getElementById("meterTxt").textContent = !val("tache") ? "Il manque la tâche : sans elle, pas de demande."
+  const filled = BUILD.filter(val), st = steps();
+  const html = filled.map(k => {
+    let h = span(k, val(k));
+    if(k === "tache" && st.length) h += " " + span("etapes", "Procède par étapes :") + "<ol>" + st.map(t => "<li>" + span("etapes", t) + "</li>").join("") + "</ol>";
+    return h;
+  }).join(" ");
+  document.getElementById("built").innerHTML = filled.length ? html : "<em style='color:var(--muted)'>Commencez par la tâche : c'est le seul segment indispensable.</em>";
+  document.getElementById("meter").style.width = (filled.length / BUILD.length * 100) + "%";
+  const miss = BUILD.filter(k => !val(k)).map(k => SEG[k].label);
+  document.getElementById("meterTxt").textContent = !val("tache") ? (st.length ? "Vous avez des étapes mais pas de tâche : écrivez d'abord ce que Claude doit faire." : "Il manque la tâche : sans elle, pas de demande.")
     : !val("contexte") ? `${filled.length} segment(s). Ajoutez du contexte : c'est lui qui rend la réponse vraiment utile.`
-    : miss.length ? `${filled.length} segment(s). Encore possibles si utiles : ${miss.join(", ")}.` : "Les 8 segments sont remplis. Relisez : se contredisent-ils ?";
+    : miss.length ? `${filled.length} segment(s)${st.length ? `, tâche découpée en ${st.length} étape(s)` : ""}. Encore possibles si utiles : ${miss.join(", ")}.`
+    : `Les ${BUILD.length} segments sont remplis${st.length ? `, tâche découpée en ${st.length} étape(s)` : ""}. Relisez : se contredisent-ils ?`;
 }
 fields.addEventListener("input", renderBuilt);
-document.getElementById("fillBtn").onclick = () => { ORDER.forEach(k => document.getElementById("in-" + k).value = EX[k]); renderBuilt(); };
-document.getElementById("clearBtn").onclick = () => { ORDER.forEach(k => document.getElementById("in-" + k).value = ""); renderBuilt(); };
+document.getElementById("fillBtn").onclick = () => { BUILD.forEach(k => document.getElementById("in-" + k).value = EX[k]); setSteps(true, EX_STEPS); renderBuilt(); };
+document.getElementById("clearBtn").onclick = () => { BUILD.forEach(k => document.getElementById("in-" + k).value = ""); setSteps(false); renderBuilt(); };
 document.getElementById("copyBtn").onclick = async () => {
-  const txt = ORDER.filter(val).map(val).join("\n\n"), msg = document.getElementById("copyMsg");
+  const st = steps();
+  const txt = BUILD.filter(val).map(k => k === "tache" && st.length ? val(k) + "\nProcède par étapes :\n" + st.map((t, i) => `${i+1}. ${t}`).join("\n") : val(k)).join("\n\n");
+  const msg = document.getElementById("copyMsg");
   if(!txt){ msg.textContent = "Rien à copier pour l'instant."; return; }
   try { await navigator.clipboard.writeText(txt); msg.textContent = "Copié. Collez-le dans Claude, puis affinez un segment à la fois si la réponse ne convient pas."; }
   catch { msg.textContent = "Copie bloquée par le navigateur : sélectionnez le texte à la main."; }
